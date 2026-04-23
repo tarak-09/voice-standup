@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# voice-standup
 
-## Getting Started
+Record a 60-second voice note. Get structured standup notes, Jira tickets, and a Slack summary — automatically.
 
-First, run the development server:
+[demo.gif placeholder]
+
+## What it does
+
+Talk for 60 seconds. voice-standup transcribes your audio, extracts what you did yesterday, what you're doing today, and any blockers — then creates Jira tickets for each blocker and posts a human-sounding summary to Slack. All in under 30 seconds.
+
+## Stack
+
+Python · FastAPI · Uvicorn · Whisper API · Claude claude-sonnet-4-20250514 · Jira REST API v3 · Slack Incoming Webhooks · Vanilla JS
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repo>
+cd voice-standup
+pip install -r requirements.txt
+cp .env.example .env
+# fill in env vars
+uvicorn main:app --reload
+# open http://localhost:8000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+voice-standup/
+├── main.py               ← FastAPI app, mounts routes + static files
+├── routers/
+│   ├── transcribe.py     ← POST /api/transcribe  (OpenAI Whisper)
+│   ├── extract.py        ← POST /api/extract     (Claude)
+│   ├── jira.py           ← POST /api/jira        (Jira REST API)
+│   └── slack.py          ← POST /api/slack       (Slack webhook)
+├── static/
+│   ├── index.html        ← single-page UI
+│   └── app.js            ← state machine, recorder, waveform, history
+├── requirements.txt
+└── .env.example
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Env vars
 
-## Learn More
+| Variable | Where to get it |
+|---|---|
+| `ANTHROPIC_API_KEY` | console.anthropic.com |
+| `OPENAI_API_KEY` | platform.openai.com |
+| `JIRA_BASE_URL` | e.g. `https://yourcompany.atlassian.net` |
+| `JIRA_EMAIL` | your Atlassian account email |
+| `JIRA_API_TOKEN` | id.atlassian.com/manage-profile/security |
+| `JIRA_PROJECT_KEY` | e.g. `ENG` |
+| `SLACK_WEBHOOK_URL` | api.slack.com/apps → Incoming Webhooks |
 
-To learn more about Next.js, take a look at the following resources:
+## How it works
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+Voice → Whisper transcription → Claude extracts structure →
+Jira REST API creates tickets → Slack Incoming Webhook posts summary
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Why
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Every developer talks their standup anyway. This just turns that conversation into action.
